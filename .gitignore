@@ -31,3 +31,6 @@ blob-report/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Scope guard
+.active-task
