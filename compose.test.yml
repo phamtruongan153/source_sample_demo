@@ -1,0 +1,99 @@
+# Isolated test stack (CI and `make e2e`): production-like images, throwaway DB,
+# separate project name/ports so it never touches the local dev database.
+#   docker compose -f compose.test.yml -p <slug>-test up -d --build --wait
+name: ${COMPOSE_PROJECT_NAME:-liftsoft-project}-test
+
+x-api-env: &api-env
+  APP_NAME: e2e
+  APP_ENV: test
+  APP_BASE_URL: http://localhost:18080
+  DATABASE_URL: postgresql+asyncpg://app:test-only-password@db:5432/app
+  SESSION_SECRET: test-only-session-secret-not-for-production-use
+  COOKIE_SECURE: "false"
+  MAIL_PROVIDER: console
+  LOG_LEVEL: WARNING
+  # E2E logs in many times from one IP; the limiter itself is covered by API tests.
+  LOGIN_RATE_LIMIT: "1000"
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: test-only-password
+      POSTGRES_DB: app
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    build: { context: ./backend, target: runtime }
+    environment:
+      <<: *api-env
+      BOOTSTRAP_ADMIN_PASSWORD: ${E2E_ADMIN_PASSWORD:-}
+    command:
+      - sh
+      - -c
+      - >-
+        alembic upgrade head &&
+        python -m app.cli seed-system &&
+        python -m app.cli seed-demo &&
+        python -m app.cli bootstrap-admin --email ${E2E_ADMIN_EMAIL:-admin@example.com} --full-name "E2E Admin"
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    build: { context: ./backend, target: runtime }
+    environment:
+      <<: *api-env
+      FORWARDED_ALLOW_IPS: "*"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build: { context: ./frontend, target: runtime }
+
+  # Test runners (profile "tests"): only Docker is needed on the host.
+  backend-tests:
+    profiles: [tests]
+    build: { context: ./backend, target: dev }
+    environment:
+      TEST_DATABASE_URL: postgresql+asyncpg://app:test-only-password@db:5432/app
+    volumes:
+      - ./backend:/app
+      - /app/.venv
+    command: ["pytest", "-q", "--cov", "--cov-report=term-missing:skip-covered"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  frontend-tests:
+    profiles: [tests]
+    build: { context: ./frontend, target: dev }
+    command: ["pnpm", "test"]
+
+  gateway:
+    image: nginx:1.27-alpine
+    environment:
+      API_UPSTREAM: api:8000
+      WEB_UPSTREAM: web:8080
+    volumes:
+      - ./infrastructure/nginx/gateway.conf.template:/etc/nginx/templates/default.conf.template:ro
+    ports:
+      - "127.0.0.1:18080:8080"
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health/ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 30

@@ -1,0 +1,170 @@
+# Pull-request quality gates (spec §14.2 / §15). Deployment is NOT done here:
+# it lives in infrastructure/cloudbuild (single deployment pipeline).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.11.19"
+  NODE_VERSION: "22"
+
+jobs:
+  structure-architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/check-structure.sh
+      - run: python3 scripts/check_architecture.py
+      - name: Checker fails on intentional violations
+        run: python3 -m unittest discover -s scripts/tests -v
+
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: app
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U app" --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://app:ci-only-password@localhost:5432/app
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --frozen
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy app
+      - name: Tests (unit + integration + API, migrations from empty DB)
+        run: uv run pytest --cov --cov-report=term-missing:skip-covered --cov-fail-under=80
+      - name: Models and migrations are in sync
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          SESSION_SECRET: ci-only
+        run: uv run alembic upgrade head && uv run alembic check
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  contract-drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: cd backend && uv sync --frozen && cd ../frontend && pnpm install --frozen-lockfile
+      - run: make generate-client
+      - name: OpenAPI schema and generated SDK are committed and up to date
+        run: git diff --exit-code -- backend/openapi.json frontend/src/api/generated
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    env:
+      E2E_ADMIN_PASSWORD: ci-e2e-admin-${{ github.run_id }}-Aa1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: cd frontend && pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium
+      - name: Start isolated test stack (production images)
+        run: docker compose -f compose.test.yml -p ci-test up -d --build --wait gateway
+      - name: Playwright
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: http://localhost:18080
+        run: pnpm exec playwright test
+      - if: failure()
+        run: docker compose -f compose.test.yml -p ci-test logs --no-color > compose-logs.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          retention-days: 14
+          path: |
+            frontend/playwright-report
+            compose-logs.txt
+      - if: always()
+        run: docker compose -f compose.test.yml -p ci-test down -v
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Python dependency audit
+        working-directory: backend
+        run: uv export --frozen --no-hashes --format requirements-txt > /tmp/req.txt && uvx pip-audit -r /tmp/req.txt
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Node dependency audit (high+)
+        working-directory: frontend
+        run: pnpm audit --prod --audit-level high
+      - name: Build runtime images
+        run: |
+          docker build --target runtime -t app-api:ci backend
+          docker build --target runtime -t app-web:ci frontend
+      - name: Container scan (critical/high fail)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: app-api:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"

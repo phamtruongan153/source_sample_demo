@@ -1,0 +1,97 @@
+# Local development stack. Start with `make dev` (see docs/getting-started.md).
+#   http://localhost:8080        app via gateway (same origin for UI + /api)
+#   http://localhost:8080/api/v1/docs  OpenAPI docs (local only)
+#   http://localhost:8025        Mailpit (captured e-mails, e.g. password reset)
+name: ${COMPOSE_PROJECT_NAME:-liftsoft-project}
+
+x-api-env: &api-env
+  APP_NAME: ${APP_NAME:-liftsoft-project}
+  APP_ENV: ${APP_ENV:-local}
+  APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+  # Derived from POSTGRES_* so .env holds the password only once.
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:?run make setup}@db:5432/${POSTGRES_DB:-app}
+  SESSION_SECRET: ${SESSION_SECRET:?run make setup}
+  SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-30}
+  SESSION_MAX_HOURS: ${SESSION_MAX_HOURS:-12}
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  CORS_ORIGINS: ${CORS_ORIGINS:-[]}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  MAIL_PROVIDER: ${MAIL_PROVIDER:-smtp}
+  MAIL_FROM: ${MAIL_FROM:-no-reply@example.com}
+  SMTP_HOST: ${SMTP_HOST:-mailpit}
+  SMTP_PORT: ${SMTP_PORT:-1025}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make setup}
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    # Not published by default. Uncomment for local DB tools only.
+    # ports: ["127.0.0.1:5432:5432"]
+
+  mailpit:
+    # Local-only mail sandbox; never used outside local development.
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  # One-shot: migrations + idempotent system seed. Never runs per API instance.
+  migrate:
+    build: { context: ./backend, target: dev }
+    environment: *api-env
+    command: ["sh", "-c", "alembic upgrade head && python -m app.cli seed-system"]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    build: { context: ./backend, target: dev }
+    environment: *api-env
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/migrations:/app/migrations
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      mailpit: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: { context: ./frontend, target: dev }
+    environment:
+      VITE_API_BASE_PATH: ${VITE_API_BASE_PATH:-/api/v1}
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/index.html:/app/index.html
+    ports:
+      - "127.0.0.1:5173:5173"
+
+  gateway:
+    image: nginx:1.27-alpine
+    environment:
+      API_UPSTREAM: api:8000
+      WEB_UPSTREAM: web:5173
+    volumes:
+      - ./infrastructure/nginx/gateway.conf.template:/etc/nginx/templates/default.conf.template:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_started }
+
+volumes:
+  db-data:

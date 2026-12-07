@@ -1,0 +1,98 @@
+# Copier generator for the LiftSoft full-stack template.
+#
+#   uvx copier copy --trust --vcs-ref vX.Y.Z gh:<org>/liftsoft-fullstack-template ./my-project
+#   cd my-project && make setup && make dev
+#
+# The template repository is itself a runnable project. Project identity lives
+# in a few allowlisted files rewritten by scripts/apply_project_identity.py
+# (reviewed task, argument list, no shell). See docs/template-management.md.
+#
+# RBAC, audit and security gates are core and cannot be disabled.
+# Passwords/secrets are NEVER Copier answers: `make setup` generates them.
+
+_min_copier_version: "9.4"
+_answers_file: .copier-answers.yml
+_templates_suffix: .jinja
+_skip_if_exists:
+  - .env
+
+_exclude:
+  - copier.yml
+  - .git
+  - .DS_Store
+  - .env
+  - "*.local.*"
+  - plans
+  - LiftSoft_Fullstack_Master_Technical_Specification_*.md
+  - "**/node_modules"
+  - "**/.venv"
+  - "**/__pycache__"
+  - "**/.mypy_cache"
+  - "**/.ruff_cache"
+  - "**/.pytest_cache"
+  - "**/.coverage"
+  - "**/dist"
+  - "**/coverage"
+  - "**/playwright-report"
+  - "**/test-results"
+  - "**/*.tsbuildinfo"
+
+project_name:
+  type: str
+  help: Display name of the project (e.g. "Acme Portal")
+  validator: >-
+    {% if not (1 <= project_name|length <= 100) %}1-100 characters{% endif %}
+
+project_slug:
+  type: str
+  help: Lowercase kebab-case identifier used for compose project, APP_NAME, repo name
+  default: "{{ project_name | lower | replace(' ', '-') }}"
+  validator: >-
+    {% if not (project_slug | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}must be lowercase kebab-case{% endif %}
+
+organization:
+  type: str
+  help: GitHub organization owning the generated repository (documentation only)
+  default: LIFT-SOFTWARE-VIETNAM
+
+default_locale:
+  type: str
+  help: Default UI language
+  choices: [vi, en]
+  default: vi
+
+timezone:
+  type: str
+  help: Default IANA timezone for displaying times
+  default: Asia/Ho_Chi_Minh
+
+authentication:
+  type: str
+  help: Authentication profile (SSO/OIDC becomes selectable once its extension is released and tested)
+  choices: [local]
+  default: local
+
+deployment_profile:
+  type: str
+  help: Deployment reference profile
+  choices: [local, gcp]
+  default: local
+
+gcp_region:
+  type: str
+  help: Default GCP region for deployment docs/pipelines (no credentials here)
+  default: asia-southeast1
+  when: "{{ deployment_profile == 'gcp' }}"
+
+_tasks:
+  - command:
+      - python3
+      - scripts/apply_project_identity.py
+      - --name
+      - "{{ project_name }}"
+      - --slug
+      - "{{ project_slug }}"
+      - --locale
+      - "{{ default_locale }}"
+      - --timezone
+      - "{{ timezone }}"
