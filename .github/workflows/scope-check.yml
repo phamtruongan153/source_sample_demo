@@ -1,0 +1,28 @@
+name: scope-check
+on:
+  pull_request:
+    branches: [main, staging, develop, 'feature/**', 'hotfix/**']
+permissions:
+  contents: read
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # Script + config lấy từ NHÁNH ĐÍCH (đã được review), không lấy từ PR, để người làm không tự sửa luật.
+      # Luật theo nhánh (warn/enforce/strict...) cũng theo nhánh đích. Đặt job "scope" làm Required status check.
+      - name: Check scope
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          git worktree add ../trusted "$BASE" --detach
+          TOOL=scripts/scope/check-scope.js
+          [ -f "../trusted/$TOOL" ] && RUN="../trusted/$TOOL" || RUN="$TOOL"   # PR đầu tiên đưa cơ chế vào repo
+          node "$RUN" --base "$BASE" --branch "${{ github.head_ref }}" --target-branch "${{ github.base_ref }}" --trusted-ref "$BASE"
+      - name: Scope tests
+        run: node --test scripts/scope/scope.test.js

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Chặn commit nếu sửa/thêm/xóa file ngoài phạm vi, chạm vùng code khóa, hoặc đụng file cơ chế bảo vệ.
+# Chỉ qua được bằng cách đúng quy trình (xin mở rộng phạm vi) hoặc --no-verify; CI vẫn kiểm tra lại.
+node scripts/scope/check-scope.js --staged

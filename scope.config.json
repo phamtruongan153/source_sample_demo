@@ -1,0 +1,35 @@
+{
+  "taskIdPattern": "[A-Z][A-Z0-9]+-\\d+",
+  "branches": [
+    { "match": "main", "mode": "strict" },
+    { "match": "staging", "mode": "strict" },
+    { "match": "develop", "mode": "enforce" },
+    { "match": "hotfix/*", "mode": "enforce" },
+    { "match": "feature/*", "mode": "enforce" },
+    { "match": "scope-admin/*", "mode": "enforce" },
+    { "match": "*", "mode": "warn", "requireTask": false, "sharedFiles": "warn", "regions": "warn" }
+  ],
+  "alwaysAllowed": ["tasks/{task}/**"],
+  "protected": [
+    ".claude/settings.json",
+    ".claude/settings.local.json",
+    ".claude/hooks/**",
+    ".claude/skills/task-*/**",
+    "scripts/scope/**",
+    ".githooks/**",
+    "scope.config.json",
+    ".github/workflows/scope-check.yml",
+    ".github/CODEOWNERS",
+    "CLAUDE.md",
+    "AGENTS.md"
+  ],
+  "approvalRequiredForAI": [".active-task", "**/*_scope.json"],
+  "adminBranches": ["scope-admin/*"],
+  "adminOnly": ["**/*_scope.json"],
+  "markerLock": true,
+  "defaultApprovers": ["leader"],
+  "approvers": [
+    { "match": "backend/migrations/**", "users": ["leader", "db-owner"] },
+    { "match": "infrastructure/**", "users": ["leader", "devops"] }
+  ]
+}

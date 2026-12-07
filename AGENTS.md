@@ -59,4 +59,11 @@ Plan → implement → run tests → summarise with evidence (commands + results
 
 ## Docs index
 
-[architecture](docs/architecture.md) · [backend](docs/backend-standard.md) · [frontend](docs/frontend-standard.md) · [database](docs/database-standard.md) · [API](docs/api-standard.md) · [code standards](docs/code-standards.md) · [security](docs/security.md) · [configuration](docs/configuration.md) · [testing](docs/testing-standard.md) · [design system](docs/design-system.md) · [UI quality](docs/ui-quality.md) · [deployment](docs/deployment.md) · [template management](docs/template-management.md) · [getting started](docs/getting-started.md) · [troubleshooting](docs/troubleshooting.md) · [modules](docs/modules/) · [ADRs](docs/adr/)
+[architecture](docs/architecture.md) · [backend](docs/backend-standard.md) · [frontend](docs/frontend-standard.md) · [database](docs/database-standard.md) · [API](docs/api-standard.md) · [code standards](docs/code-standards.md) · [security](docs/security.md) · [configuration](docs/configuration.md) · [testing](docs/testing-standard.md) · [design system](docs/design-system.md) · [UI quality](docs/ui-quality.md) · [deployment](docs/deployment.md) · [template management](docs/template-management.md) · [getting started](docs/getting-started.md) · [troubleshooting](docs/troubleshooting.md) · [scope guard](docs/scope-guard.md) · [modules](docs/modules/) · [ADRs](docs/adr/)
+
+## Scope guard (phạm vi sửa theo task)
+
+- Mọi thay đổi code phải thuộc một task. Bắt đầu bằng skill `task-create`, không gõ prompt tự do. Chi tiết, luật theo nhánh và các đường lách còn hở: [docs/scope-guard.md](docs/scope-guard.md).
+- Chỉ sửa file trong `allow` của `tasks/<task_id>/<task_id>_scope.json` và không đụng `locked_regions` / đoạn `scope:lock-start … scope:lock-end`. Bị chặn thì DỪNG, báo người dùng và đề nghị `task-update`; không lách bằng terminal, script hay công cụ khác.
+- Không sửa `.claude/settings.json`, `.claude/hooks/**`, `scripts/scope/**`, `.githooks/**`, `scope.config.json`; không dùng `--no-verify`.
+- Codex không có hook: trước khi kết thúc chạy `make scope-check` và hoàn tác mọi file bị báo ngoài phạm vi. Chốt chặn thật là pre-commit và CI.

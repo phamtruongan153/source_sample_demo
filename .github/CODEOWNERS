@@ -1,0 +1,22 @@
+# Thay @leader / @db-owners / @devops bằng team GitHub thật, rồi bật "Require review from Code Owners".
+# Mọi thay đổi phạm vi / cơ chế bảo vệ đều cần Leader duyệt
+/tasks/**/*_scope.json          @leader
+/scope.config.json              @leader
+/.claude/settings.json          @leader
+/.claude/hooks/                 @leader
+/.claude/skills/task-create/    @leader
+/.claude/skills/task-update/    @leader
+/scripts/scope/                 @leader
+/.githooks/                     @leader
+/.github/workflows/             @leader
+/.github/CODEOWNERS             @leader
+/AGENTS.md                      @leader
+/CLAUDE.md                      @leader
+# File dùng chung: phải có người duyệt khi task mở rộng phạm vi vào đây
+/backend/app/core/              @leader
+/backend/app/shared/            @leader
+/backend/app/db/                @leader
+/backend/migrations/            @leader @db-owners
+/frontend/src/lib/              @leader
+/frontend/src/components/       @leader
+/infrastructure/                @leader @devops
