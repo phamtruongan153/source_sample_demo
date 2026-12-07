@@ -34,6 +34,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:$PATH" \
     FORWARDED_ALLOW_IPS=127.0.0.1 \
     PORT=8000
+# Vá các CVE của gói Debian (openssl, libzstd...) đã có bản sửa nhưng chưa nằm trong image nền; Trivy (CI) fail ở mức HIGH.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system app && useradd --system --gid app --no-create-home app
 WORKDIR /app
 COPY --from=build /opt/venv /opt/venv

@@ -8,15 +8,17 @@
     "docs/scope-guard.md",
     "Makefile",
     ".gitignore",
-    "tasks/_template/**"
+    "tasks/_template/**",
+    "backend/Dockerfile"
   ],
-  "deny": ["backend/**", "frontend/**", "infrastructure/**"],
+  "deny": ["backend/app/**", "backend/migrations/**", "backend/tests/**", "backend/pyproject.toml", "backend/uv.lock", "frontend/**", "infrastructure/**"],
   "shared_requires_approval": ["backend/app/core/**", "backend/migrations/**", "frontend/src/lib/**", "**/package.json", "**/pyproject.toml"],
   "extra": [
     { "path": ".github/workflows/ci.yml", "reason": "sửa lỗi CI: pnpm/action-setup không thấy packageManager, trivy-action tag 0.28.0 không còn", "approved_by": "leader", "at": "2026-12-07" }
   ],
   "history": [
     { "version": 1, "at": "2026-12-07", "by": "AnPNT", "approved_by": "leader", "change": "khởi tạo", "reason": "đưa cơ chế scope guard vào repo" },
-    { "version": 2, "at": "2026-12-07", "by": "AnPNT", "approved_by": "leader", "change": "thêm .github/workflows/ci.yml vào extra", "reason": "CI đỏ: pnpm version và trivy-action tag" }
+    { "version": 2, "at": "2026-12-07", "by": "AnPNT", "approved_by": "leader", "change": "thêm .github/workflows/ci.yml vào extra", "reason": "CI đỏ: pnpm version và trivy-action tag" },
+    { "version": 3, "at": "2026-12-07", "by": "AnPNT", "approved_by": "leader", "change": "allow backend/Dockerfile; deny backend thu hẹp (app, migrations, tests, deps)", "reason": "job security fail: Trivy báo 7 HIGH ở image backend, cần nâng gói openssl/libzstd" }
   ]
 }
