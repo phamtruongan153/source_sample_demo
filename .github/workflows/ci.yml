@@ -70,6 +70,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json   # packageManager nằm ở frontend/, không phải root
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -90,6 +92,8 @@ jobs:
         with:
           version: ${{ env.UV_VERSION }}
       - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json   # packageManager nằm ở frontend/, không phải root
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -108,6 +112,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json   # packageManager nằm ở frontend/, không phải root
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -151,6 +157,8 @@ jobs:
         working-directory: backend
         run: uv export --frozen --no-hashes --format requirements-txt > /tmp/req.txt && uvx pip-audit -r /tmp/req.txt
       - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json   # packageManager nằm ở frontend/, không phải root
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -162,7 +170,7 @@ jobs:
           docker build --target runtime -t app-api:ci backend
           docker build --target runtime -t app-web:ci frontend
       - name: Container scan (critical/high fail)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0 (tag 0.28.0 không còn; ghim theo SHA)
         with:
           image-ref: app-api:ci
           severity: CRITICAL,HIGH
