@@ -1,0 +1,16 @@
+{
+  "task_id": "TASK-000",
+  "title": "Tiêu đề task",
+  "owner": "member",
+  "status": "active",
+  "allow": ["backend/app/domains/<domain>/**", "backend/tests/**/<domain>/**"],
+  "deny": ["backend/app/domains/auth/**"],
+  "shared_requires_approval": ["backend/app/core/**", "backend/app/shared/**", "backend/app/db/**", "backend/migrations/**", "frontend/src/lib/**", "frontend/src/components/**", "**/package.json", "**/pyproject.toml", ".github/**", "infrastructure/**"],
+  "extra": [],
+  "locked_regions": [
+    { "file": "backend/app/domains/<domain>/service.py", "symbol": "def charge\\(", "reason": "logic tính tiền, không thuộc task" }
+  ],
+  "history": [
+    { "version": 1, "at": "YYYY-MM-DD", "by": "leader", "approved_by": "leader", "change": "khởi tạo", "reason": "" }
+  ]
+}

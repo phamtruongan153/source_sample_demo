@@ -1,0 +1,54 @@
+#!/bin/sh
+# Chặn push lung tung từ máy dev/agent. Chỉ là lớp báo sớm (--no-verify bỏ qua được);
+# chốt chặn thật là GitHub ruleset + CI job "scope". Xem docs/scope-guard.md.
+#
+#  - cấm push thẳng vào main / staging / develop (phải qua PR)
+#  - chỉ cho push nhánh feature/**, hotfix/**, scope-admin/** (tag thì cho qua)
+#  - nếu đặt `git config scope.owner <github-login>`: nhánh feature/<login>/... phải đúng login
+#  - chạy check phạm vi cho các commit sắp push (so với nhánh đích: develop, hotfix thì main)
+ZERO=0000000000000000000000000000000000000000
+fail() { echo "✖ [pre-push] $1" >&2; echo "  → Tạo PR thay vì push thẳng; xem docs/scope-guard.md." >&2; exit 1; }
+
+owner=$(git config --get scope.owner 2>/dev/null || true)
+check_branch=""
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/tags/*) continue ;;
+    refs/heads/main|refs/heads/staging|refs/heads/develop)
+      fail "Cấm push trực tiếp vào ${remote_ref#refs/heads/}." ;;
+    refs/heads/feature/*|refs/heads/hotfix/*|refs/heads/scope-admin/*) ;;
+    *) fail "Chỉ được push nhánh feature/*, hotfix/* hoặc scope-admin/*: ${remote_ref#refs/heads/}" ;;
+  esac
+  branch=${remote_ref#refs/heads/}
+
+  # xóa nhánh trên remote: không cần kiểm tra phạm vi
+  [ "$local_sha" = "$ZERO" ] && continue
+
+  # nhánh của người khác: feature/<login>/TASK-xxx...
+  if [ -n "$owner" ]; then
+    case "$branch" in
+      feature/*/*|hotfix/*/*)
+        who=${branch#*/}; who=${who%%/*}
+        [ "$who" = "$owner" ] || fail "Nhánh $branch thuộc về '$who', bạn là '$owner' (scope.owner). Không push vào nhánh của người khác."
+        ;;
+    esac
+  fi
+
+  # cảnh báo force-push (non-fast-forward)
+  if [ "$remote_sha" != "$ZERO" ] && ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+    echo "⚠ [pre-push] $branch: push không phải fast-forward (force push). Chỉ được làm trên nhánh của chính bạn, dùng --force-with-lease." >&2
+  fi
+  check_branch=$branch
+done
+
+[ -z "$check_branch" ] && exit 0
+
+case "$check_branch" in hotfix/*) target=main ;; *) target=develop ;; esac
+if ! git rev-parse --verify -q "origin/$target" >/dev/null; then
+  echo "⚠ [pre-push] không thấy origin/$target, bỏ qua check phạm vi (chạy 'git fetch'). CI vẫn kiểm tra lại." >&2
+  exit 0
+fi
+node scripts/scope/check-scope.js --base "origin/$target" --branch "$check_branch" --target-branch "$target" || {
+  echo "✖ [pre-push] Push bị chặn: có thay đổi ngoài phạm vi so với origin/$target." >&2; exit 1; }
+exit 0

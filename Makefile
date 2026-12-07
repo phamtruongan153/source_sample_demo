@@ -9,13 +9,23 @@ E2E_ADMIN_PASSWORD ?= E2e-Admin-Pass-$(shell date +%s)
 
 .PHONY: help setup dev down logs migrate seed seed-demo test test-backend test-frontend \
         e2e check check-backend check-frontend check-architecture check-structure check-migrations \
-        generate-client reset-local
+        generate-client reset-local hooks scope-test scope-check
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-20s\033[0m %s\n",$$1,$$2}'
 
 setup: ## First-time setup: .env, images, migrate, seed, bootstrap admin
 	./scripts/setup-local.sh
+	@$(MAKE) hooks
+
+hooks: ## Enable the scope pre-commit hook (.githooks)
+	git config core.hooksPath .githooks
+
+scope-test: ## Unit tests of the scope guard
+	node --test scripts/scope/scope.test.js
+
+scope-check: ## Check uncommitted changes against the task scope (use with Codex / any tool without hooks)
+	node scripts/scope/check-scope.js --worktree
 
 dev: ## Start the stack with hot reload and print URLs
 	$(COMPOSE) up -d --build --wait gateway
