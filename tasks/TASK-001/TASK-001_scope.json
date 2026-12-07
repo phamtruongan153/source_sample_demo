@@ -1,0 +1,19 @@
+{
+  "task_id": "TASK-001",
+  "title": "Bootstrap scope guard (rulesets, docs, template)",
+  "owner": "AnPNT",
+  "status": "active",
+  "allow": [
+    ".github/rulesets/**",
+    "docs/scope-guard.md",
+    "Makefile",
+    ".gitignore",
+    "tasks/_template/**"
+  ],
+  "deny": ["backend/**", "frontend/**", "infrastructure/**"],
+  "shared_requires_approval": ["backend/app/core/**", "backend/migrations/**", "frontend/src/lib/**", "**/package.json", "**/pyproject.toml"],
+  "extra": [],
+  "history": [
+    { "version": 1, "at": "2026-12-07", "by": "AnPNT", "approved_by": "leader", "change": "khởi tạo", "reason": "đưa cơ chế scope guard vào repo" }
+  ]
+}
