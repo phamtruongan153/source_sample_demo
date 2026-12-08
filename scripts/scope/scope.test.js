@@ -266,7 +266,7 @@ test('File dùng chung: cần reason + approved_by hợp lệ mới sửa đư�
   const s = { ...SCOPE, extra: [{ path: DATE, reason: 'format ngày hủy' }] };
   setScope(d, s); assert.strictEqual(edit(d, DATE).status, 2); // thiếu approved_by
   s.extra[0].approved_by = 'nguoi-la'; setScope(d, s); assert.strictEqual(edit(d, DATE).status, 2); // không nằm trong approvers
-  s.extra[0].approved_by = 'leader'; setScope(d, s); assert.strictEqual(edit(d, DATE).status, 0);
+  s.extra[0].approved_by = CONFIG.defaultApprovers[0]; setScope(d, s); assert.strictEqual(edit(d, DATE).status, 0);
   s.extra[0].reason = ''; setScope(d, s); assert.strictEqual(edit(d, DATE).status, 2); // thiếu reason
   setScope(d, { ...SCOPE, status: 'done' });
   const r = edit(d, ORDER); assert.strictEqual(r.status, 2); assert.match(r.stderr, /đã đóng/);
@@ -281,7 +281,7 @@ test('Đóng task: PR admin chỉ đổi tasks/<id>/** không bị fail', () => 
 test('Leader mở rộng scope trên branch admin: member thường không commit được scope.json', () => {
   const m = withHook(); setScope(m.d, { ...SCOPE, allow: ['src/**'] }); m.g('add', '-A');
   const r = commit(m.d, 'x'); assert.notStrictEqual(r.status, 0); assert.match(r.stderr, /LOCKED/);
-  const a = withHook('scope-admin/TASK-123-x'); setScope(a.d, { ...SCOPE, extra: [{ path: DATE, reason: 'r', approved_by: 'leader' }] }); a.g('add', '-A');
+  const a = withHook('scope-admin/TASK-123-x'); setScope(a.d, { ...SCOPE, extra: [{ path: DATE, reason: 'r', approved_by: CONFIG.defaultApprovers[0] }] }); a.g('add', '-A');
   assert.strictEqual(commit(a.d, 'x').status, 0);
 });
 
