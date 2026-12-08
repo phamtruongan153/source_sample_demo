@@ -1,0 +1,18 @@
+{
+  "task_id": "TASK-002",
+  "title": "Thay owner/approver giả bằng tài khoản thật",
+  "owner": "phamtruongan153",
+  "status": "active",
+  "allow": [
+    ".github/CODEOWNERS",
+    "scope.config.json",
+    "tasks/TASK-001/TASK-001_scope.json"
+  ],
+  "deny": ["backend/app/**", "backend/migrations/**", "frontend/**", "infrastructure/**"],
+  "shared_requires_approval": ["backend/app/core/**", "backend/app/shared/**", "backend/app/db/**", "backend/migrations/**", "frontend/src/lib/**", "frontend/src/components/**", "**/package.json", "**/pyproject.toml", "infrastructure/**"],
+  "extra": [],
+  "locked_regions": [],
+  "history": [
+    { "version": 1, "at": "2026-12-08", "by": "phamtruongan153", "approved_by": "phamtruongan153", "change": "khởi tạo", "reason": "CODEOWNERS và approvers đang dùng tên giả (@leader, @db-owners, @devops), ruleset đòi Code Owner review nên cần tài khoản GitHub thật" }
+  ]
+}

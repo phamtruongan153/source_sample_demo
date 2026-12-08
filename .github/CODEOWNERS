@@ -1,22 +1,22 @@
-# Thay @leader / @db-owners / @devops bằng team GitHub thật, rồi bật "Require review from Code Owners".
+# Owner duy nhất: @phamtruongan153. Khi có thêm người, thêm login GitHub thật vào các dòng (cần quyền Write).
 # Mọi thay đổi phạm vi / cơ chế bảo vệ đều cần Leader duyệt
-/tasks/**/*_scope.json          @leader
-/scope.config.json              @leader
-/.claude/settings.json          @leader
-/.claude/hooks/                 @leader
-/.claude/skills/task-create/    @leader
-/.claude/skills/task-update/    @leader
-/scripts/scope/                 @leader
-/.githooks/                     @leader
-/.github/workflows/             @leader
-/.github/CODEOWNERS             @leader
-/AGENTS.md                      @leader
-/CLAUDE.md                      @leader
+/tasks/**/*_scope.json          @phamtruongan153
+/scope.config.json              @phamtruongan153
+/.claude/settings.json          @phamtruongan153
+/.claude/hooks/                 @phamtruongan153
+/.claude/skills/task-create/    @phamtruongan153
+/.claude/skills/task-update/    @phamtruongan153
+/scripts/scope/                 @phamtruongan153
+/.githooks/                     @phamtruongan153
+/.github/workflows/             @phamtruongan153
+/.github/CODEOWNERS             @phamtruongan153
+/AGENTS.md                      @phamtruongan153
+/CLAUDE.md                      @phamtruongan153
 # File dùng chung: phải có người duyệt khi task mở rộng phạm vi vào đây
-/backend/app/core/              @leader
-/backend/app/shared/            @leader
-/backend/app/db/                @leader
-/backend/migrations/            @leader @db-owners
-/frontend/src/lib/              @leader
-/frontend/src/components/       @leader
-/infrastructure/                @leader @devops
+/backend/app/core/              @phamtruongan153
+/backend/app/shared/            @phamtruongan153
+/backend/app/db/                @phamtruongan153
+/backend/migrations/            @phamtruongan153
+/frontend/src/lib/              @phamtruongan153
+/frontend/src/components/       @phamtruongan153
+/infrastructure/                @phamtruongan153

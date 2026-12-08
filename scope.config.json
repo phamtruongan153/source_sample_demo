@@ -27,9 +27,9 @@
   "adminBranches": ["scope-admin/*"],
   "adminOnly": ["**/*_scope.json"],
   "markerLock": true,
-  "defaultApprovers": ["leader"],
+  "defaultApprovers": ["phamtruongan153"],
   "approvers": [
-    { "match": "backend/migrations/**", "users": ["leader", "db-owner"] },
-    { "match": "infrastructure/**", "users": ["leader", "devops"] }
+    { "match": "backend/migrations/**", "users": ["phamtruongan153"] },
+    { "match": "infrastructure/**", "users": ["phamtruongan153"] }
   ]
 }
