@@ -180,6 +180,19 @@ Quy tắc không được vi phạm (spec §15):
 - Không skip hay xóa test bảo mật, test authorization.
 - Không đánh dấu pass khi chưa quan sát được. Nếu môi trường không cho chạy, báo **BLOCKED** kèm lý do và bằng chứng.
 
+### Điều kiện ĐẠT theo nhánh
+
+Cấu hình trong `.github/rulesets/*.json` (áp bằng `sh .github/rulesets/apply.sh`) và các workflow `ci.yml`, `scope-check.yml`, `gate-checks.yml`. Check bị bỏ qua vì không áp dụng cho nhánh đích được GitHub coi là đạt.
+
+| Merge vào | Check bắt buộc | Duyệt |
+|---|---|---|
+| `develop` | `scope`, `structure-architecture`, `backend` (unit + integration + API), `frontend`, `contract-drift`, `security`, `e2e` | 1 approval, Code Owner (Leader) |
+| `staging` và `main` | Tất cả check của `develop`, thêm `fresh-db-migrate` (DB trống, migrate từ đầu, seed, hạ về base rồi lên lại), `testplan`, `pm-approval` | 2 approval, Code Owner, và PM (`trunght`) approve commit cuối |
+
+**Test plan**: mỗi task có file đổi trong PR vào `staging`/`main` phải có `tasks/<id>/<id>_testplan.md` (mẫu: `tasks/_template/testplan.template.md`), tick hết mục và ghi `Kết quả: ĐẠT`. Task cũ chưa có Test plan được miễn trong `scripts/gates/testplan.config.json` (đọc từ nhánh đích). Chạy thử cục bộ: `node scripts/gates/check-testplan.js --base origin/staging`.
+
+**Giới hạn đã biết**: `testplan` chỉ xét task có file đổi dưới `tasks/<ID>/`. PR không đụng `tasks/` thì check pass; việc buộc mọi PR có task do job `scope` (strict ở staging/main). File Test plan nằm trong PR nên người làm tự ghi kết quả, `pm-approval` là lớp kiểm độc lập. `e2e` và `fresh-db-migrate` chạy trên DB do CI dựng mới, không phải bản sao dữ liệu Live. Chưa có bước restore dữ liệu Live vào staging.
+
 ## Release acceptance matrix
 
 Ma trận spec §15.1. Trạng thái dựa trên báo cáo xác minh ngày 2026-11-16. Ba mức được dùng:

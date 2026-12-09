@@ -106,6 +106,9 @@ Kết luận: chốt chặn tuyệt đối chỉ có **CI + branch protection + 
 
 ## 7. Chưa làm được
 
+- AI chỉ verify, không code trên `develop`/`staging`: chưa có cờ này trong hook. Hiện hai nhánh chỉ được bảo vệ bằng ruleset (không ai push thẳng), không có chốt riêng cho AI trên máy.
+- PM approve chỉ được kiểm bằng job `pm-approval` (`gate-checks.yml`), không nằm trong CODEOWNERS: CODEOWNERS chỉ đòi một trong các owner duyệt nên không ép được PM.
+
 - Không xác minh được người dùng là ai; `owner`, `approved_by` chỉ là chữ.
 - Chưa kiểm tra hook áp dụng thế nào cho subagent; Codex chưa có hook tương đương.
 - Vùng khóa kiểu `symbol` dựa vào heuristic thụt lề / ngoặc nhọn, có thể sai với code lạ (chuỗi chứa `{`/`}`, hàm một dòng); khi cần chính xác hãy dùng `start`/`end` hoặc marker.

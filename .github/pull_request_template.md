@@ -13,6 +13,7 @@
 - Commit/PR link (DEV):
 - Evidence / File attachment (nếu có):
 - Test result / CI run:
+- Test plan (PR vào staging/main): `tasks/<id>/<id>_testplan.md`, đã tick hết và ghi `Kết quả: ĐẠT`
 
 <!--
 Checklist (Definition of Done — docs/code-standards.md):

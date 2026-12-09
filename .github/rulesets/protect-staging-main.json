@@ -30,7 +30,10 @@
           { "context": "frontend" },
           { "context": "contract-drift" },
           { "context": "security" },
-          { "context": "e2e" }
+          { "context": "e2e" },
+          { "context": "fresh-db-migrate" },
+          { "context": "testplan" },
+          { "context": "pm-approval" }
         ]
       }
     }
