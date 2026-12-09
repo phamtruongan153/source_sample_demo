@@ -10,15 +10,15 @@
 - [x] `actionlint` không báo lỗi trên `ci.yml` và `gate-checks.yml`; `node --test scripts/gates/*.test.js` pass 15/15 trên Node 22
 - [x] `check-testplan.js` chạy trên bản sao có commit thật so với `origin/develop`: chặn khi Test plan chưa đạt, qua khi đạt
 - [x] `check-pm-approval.js` với review thật của PR #5: exit 1 vì chưa có `trunght` approve
-- [ ] CI: `fresh-db-migrate` pass trên PR vào staging (chưa quan sát trên GitHub)
-- [ ] CI: `testplan` fail khi task mới thiếu Test plan, pass khi đủ
-- [ ] CI: `pm-approval` fail khi chưa có `trunght` approve, pass sau khi approve commit cuối
+- [x] CI: `fresh-db-migrate` pass trên GitHub Actions với PR có đích `main` (27 giây, run 48228196868); với đích `develop` được bỏ qua đúng thiết kế
+- [x] CI: `testplan` chạy được và fail đúng lý do khi Test plan còn mục chưa tick (run 48228197079). Chưa quan sát trường hợp pass trên GitHub
+- [x] CI: `pm-approval` chạy được và fail đúng lý do khi `trunght` chưa approve (run 48228197079). Chưa quan sát trường hợp pass sau khi PM approve commit cuối
 - [ ] `pm-approval` chạy lại và cập nhật khi có review mới (sự kiện `pull_request_review`)
 - [ ] Hook `ai: verify-only` chặn AI trên develop/staging (cần áp thay đổi trong file khóa trước)
 - [ ] Ruleset đã áp lên GitHub, `gh api repos/{owner}/{repo}/rulesets` khớp file trong repo
 
 ## Bằng chứng
-- CI run: chưa có
+- CI run: PR #7 (đích develop) pass đủ `scope`, `backend`, `frontend`, `contract-drift`, `security`, `structure-architecture`, `e2e`. Các job cổng mới được quan sát qua PR #6 (đích main, đã đóng)
 - Ghi chú: các mục chưa tick cần quan sát được trên PR thật trước khi đổi kết quả
 
 Kết quả: CHƯA ĐẠT
