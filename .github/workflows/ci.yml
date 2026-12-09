@@ -104,6 +104,40 @@ jobs:
       - name: OpenAPI schema and generated SDK are committed and up to date
         run: git diff --exit-code -- backend/openapi.json frontend/src/api/generated
 
+  # Chỉ cho PR vào staging/main: DB trống, migrate từ đầu, seed, hạ về base rồi lên lại.
+  # Ở nhánh khác job được bỏ qua (GitHub coi check bị bỏ qua là đạt). Job e2e bên dưới cũng chạy trên DB trống.
+  fresh-db-migrate:
+    if: github.base_ref == 'staging' || github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: app
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U app" --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+asyncpg://app:ci-only-password@localhost:5432/app
+      SESSION_SECRET: ci-only
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --frozen
+      - name: Migrate từ DB trống lên head
+        run: uv run alembic upgrade head && uv run alembic check
+      - name: Seed hệ thống (chạy hai lần để kiểm tra idempotent)
+        run: uv run python -m app.cli seed-system && uv run python -m app.cli seed-system
+      - name: Hạ về base rồi lên head lại
+        run: uv run alembic downgrade base && uv run alembic upgrade head && uv run alembic check
+
   e2e:
     runs-on: ubuntu-latest
     needs: [backend, frontend]

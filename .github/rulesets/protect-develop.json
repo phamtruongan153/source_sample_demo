@@ -30,7 +30,8 @@
           { "context": "backend" },
           { "context": "frontend" },
           { "context": "contract-drift" },
-          { "context": "security" }
+          { "context": "security" },
+          { "context": "e2e" }
         ]
       }
     }

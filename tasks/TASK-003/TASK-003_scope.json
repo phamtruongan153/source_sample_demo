@@ -1,0 +1,27 @@
+{
+  "task_id": "TASK-003",
+  "title": "Nâng điều kiện ĐẠT cho develop/staging/main",
+  "owner": "phamtruongan153",
+  "status": "active",
+  "allow": [
+    ".github/CODEOWNERS",
+    ".github/rulesets/**",
+    ".github/workflows/**",
+    ".github/pull_request_template.md",
+    "scope.config.json",
+    ".claude/hooks/scope-guard.js",
+    "scripts/scope/**",
+    "scripts/gates/**",
+    "tasks/_template/**",
+    "docs/scope-guard.md",
+    "docs/testing-standard.md"
+  ],
+  "deny": ["backend/app/**", "backend/migrations/**", "frontend/**", "infrastructure/**"],
+  "shared_requires_approval": ["backend/app/core/**", "backend/app/shared/**", "backend/app/db/**", "backend/migrations/**", "frontend/src/lib/**", "frontend/src/components/**", "**/package.json", "**/pyproject.toml", "infrastructure/**"],
+  "extra": [],
+  "locked_regions": [],
+  "history": [
+    { "version": 1, "at": "2026-12-09", "by": "phamtruongan153", "approved_by": "phamtruongan153", "change": "khởi tạo", "reason": "thiếu vai PM, Test plan, DB trống cho staging/main, e2e bắt buộc cho develop, chặn AI code trên develop/staging" },
+    { "version": 2, "at": "2026-12-09", "by": "phamtruongan153", "approved_by": "phamtruongan153", "change": "thêm scripts/gates/**", "reason": "script kiểm tra Test plan đặt ngoài scripts/scope/** (vùng khóa với AI)" }
+  ]
+}

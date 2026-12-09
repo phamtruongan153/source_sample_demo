@@ -1,0 +1,68 @@
+# Cổng chất lượng riêng cho PR vào staging/main: PM approve + Test plan.
+# Đặt "pm-approval" và "testplan" làm required status check trong ruleset protect-staging-main.
+name: gate-checks
+
+on:
+  pull_request:
+    branches: [staging, main]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  # Tài khoản GitHub của PM. Đổi ở đây khi PM thay đổi (file này thuộc CODEOWNERS).
+  PM_LOGINS: trunght
+
+jobs:
+  pm-approval:
+    # Review chỉ có ý nghĩa với PR vào staging/main; review vào nhánh khác bỏ qua.
+    if: contains(fromJSON('["staging","main"]'), github.event.pull_request.base.ref)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # Script lấy từ NHÁNH ĐÍCH (đã review) để PR không tự sửa luật; chưa có ở nhánh đích (PR đầu tiên) thì dùng bản của PR.
+      - name: PM đã approve commit cuối của PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE: origin/${{ github.event.pull_request.base.ref }}
+        run: |
+          git worktree add ../trusted "$BASE" --detach
+          TOOL=scripts/gates/check-pm-approval.js
+          [ -f "../trusted/$TOOL" ] && RUN="../trusted/$TOOL" || RUN="$TOOL"
+          gh api --paginate "repos/$REPO/pulls/$PR/reviews" > reviews.json
+          node "$RUN" --pm "$PM_LOGINS" --sha "$HEAD_SHA" < reviews.json
+
+  # Không đặt `if` theo loại sự kiện: nếu lần chạy do review bị bỏ qua, GitHub coi check bị bỏ qua là đạt
+  # và có thể che kết quả fail của lần chạy do pull_request. Cho chạy cả hai để kết quả luôn là thật.
+  testplan:
+    if: contains(fromJSON('["staging","main"]'), github.event.pull_request.base.ref)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # Script + danh sách miễn lấy từ NHÁNH ĐÍCH (đã review) để PR không tự nới luật.
+      - name: Kiểm tra Test plan của các task trong PR
+        env:
+          BASE: origin/${{ github.event.pull_request.base.ref }}
+        run: |
+          git worktree add ../trusted "$BASE" --detach
+          TOOL=scripts/gates/check-testplan.js
+          [ -f "../trusted/$TOOL" ] && RUN="../trusted/$TOOL" || RUN="$TOOL"   # PR đầu tiên đưa cổng này vào repo
+          node "$RUN" --base "$BASE" --head "${{ github.event.pull_request.head.sha }}"
+      - name: Test của các script cổng
+        run: node --test scripts/gates/*.test.js   # node 22 không nhận đường dẫn thư mục
